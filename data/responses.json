@@ -1,3 +1,70 @@
 {
- "entries": []
+ "entries": [
+  {
+   "id": "mxmmzfbrbbzp1p",
+   "type": "meals",
+   "savedAt": 1797214287447,
+   "submittedBy": "Test User",
+   "likes": {
+    "favFoods": "biryani",
+    "snacks": "chips",
+    "drinks": "chai",
+    "activities": "Christmas lights",
+    "enjoy": ""
+   },
+   "days": [
+    {
+     "date": "2026-12-20",
+     "who": [
+      "Chintu"
+     ],
+     "diet": "Mock test - no gluten",
+     "favorites": "",
+     "avoid": ""
+    }
+   ]
+  },
+  {
+   "id": "mxmmzfgtf348nq",
+   "type": "needs",
+   "savedAt": 1797214287629,
+   "submittedBy": "Test User",
+   "likes": {
+    "favFoods": "",
+    "snacks": "fruit",
+    "drinks": "",
+    "activities": "",
+    "enjoy": ""
+   },
+   "items": [
+    "Toiletries",
+    "Airport pickup"
+   ],
+   "details": "Mock test entry"
+  },
+  {
+   "id": "mxmn0c2pu0uh4v",
+   "type": "meals",
+   "savedAt": 1797214329889,
+   "submittedBy": "Test",
+   "likes": {
+    "favFoods": "",
+    "snacks": "",
+    "drinks": "",
+    "activities": "",
+    "enjoy": ""
+   },
+   "days": [
+    {
+     "date": "2026-12-20",
+     "who": [
+      "Everyone"
+     ],
+     "diet": "Cozy",
+     "favorites": "",
+     "avoid": ""
+    }
+   ]
+  }
+ ]
 }
