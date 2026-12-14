@@ -172,6 +172,8 @@ function initMeals() {
   $("#meal-form").addEventListener("change", saveMealDraft);
   $("#meal-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
+    const nm = ev.target.elements.submittedBy;
+    if (!nm.value.trim()) { nm.value = ""; nm.setCustomValidity("Please enter your name."); nm.reportValidity(); nm.focus(); nm.addEventListener("input", () => nm.setCustomValidity(""), { once: true }); return; }
     const form = ev.target;
     const days = collectDays().filter(d => d.who.length || d.diet || d.favorites || d.avoid);
     const entry = { id: uid(), type: "meals", savedAt: Date.now(), submittedBy: form.elements.submittedBy.value.trim(), days, likes: likesFrom(form) };
@@ -202,6 +204,8 @@ function initNeeds() {
   form.addEventListener("change", () => saveDraft(DRAFT_NEEDS, collectNeeds()));
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    const nm = ev.target.elements.submittedBy;
+    if (!nm.value.trim()) { nm.value = ""; nm.setCustomValidity("Please enter your name."); nm.reportValidity(); nm.focus(); nm.addEventListener("input", () => nm.setCustomValidity(""), { once: true }); return; }
     const n = collectNeeds();
     commit({ id: uid(), type: "needs", savedAt: Date.now(), ...n }, $("#needs-done"));
   });
@@ -416,7 +420,7 @@ function renderResponses() {
     '<span class="pill">' + (e.type === "needs" ? "🧳 Needs" : "🍽️ Meals") + '</span> ' +
     (e.imported ? '<span class="pill">imported</span> ' : "") +
     (e.pending ? '<span class="pill">⚠️ not sent live yet</span> ' : "") +
-    '<span class="meta">' + (e.savedAt ? "Saved " + esc(fmtWhen(e.savedAt)) : "") + (e.submittedBy ? " · " + esc(e.submittedBy) : "") + '</span>' +
+    '<span class="meta">' + (e.savedAt ? "Saved " + esc(fmtWhen(e.savedAt)) : "") + (e.submittedBy ? " · From <strong>" + esc(e.submittedBy) + "</strong>" : "") + '</span>' +
     '<div class="summary">' + esc(summaryText(e)) + '</div>' +
     '<div class="btn-row"><button type="button" class="btn ghost small" data-del="' + esc(e.id) + '">Hide on this device</button></div></div>'
   ).join("");

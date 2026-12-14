@@ -66,3 +66,5 @@ input:focus,textarea:focus{outline:3px solid #f0c9a8;border-color:var(--terra)}
 
 .status-card{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .status-card .hint{margin:0;flex:1 1 200px}
+
+.req{color:#c0392b;font-weight:700}.req-text{font-weight:400;color:#c0392b;font-size:.9rem}

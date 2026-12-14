@@ -39,8 +39,7 @@
       <li><span aria-hidden="true">🧑‍🎓</span> <strong>Bunu</strong></li>
       <li><span aria-hidden="true">🧒</span> <strong>Bambi</strong></li>
     </ul>
-    <p class="nod">🇸🇬 From your Singapore years to Idaho, and now a Charlotte Christmas. Welcome, family!</p>
-  </div>
+      </div>
 
   <div class="card">
     <h2>Help us get ready</h2>
@@ -83,8 +82,8 @@
     </fieldset>
 
     <div class="card">
-      <label for="m-name">Your name <span class="opt">(optional)</span></label>
-      <input type="text" id="m-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?">
+      <label for="m-name">Your name <span class="req" aria-hidden="true">*</span> <span class="req-text">(required)</span></label>
+      <input type="text" id="m-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?" required aria-required="true">
       <button type="submit" class="btn primary full big">Save meal preferences</button>
     </div>
   </form>
@@ -129,8 +128,8 @@
     </fieldset>
 
     <div class="card">
-      <label for="n-name">Your name <span class="opt">(optional)</span></label>
-      <input type="text" id="n-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?">
+      <label for="n-name">Your name <span class="req" aria-hidden="true">*</span> <span class="req-text">(required)</span></label>
+      <input type="text" id="n-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?" required aria-required="true">
       <button type="submit" class="btn primary full big">Save needs</button>
     </div>
   </form>
