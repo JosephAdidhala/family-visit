@@ -63,3 +63,6 @@ input:focus,textarea:focus{outline:3px solid #f0c9a8;border-color:var(--terra)}
 .pill{display:inline-block;background:var(--soft);border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:600}
 .foot{text-align:center;color:var(--muted);padding:10px 14px 28px;font-size:.92rem}
 [hidden]{display:none !important}
+
+.status-card{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.status-card .hint{margin:0;flex:1 1 200px}

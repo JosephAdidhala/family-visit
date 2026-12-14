@@ -13,6 +13,22 @@ const VISIT = {
   fallbackText: "Dates coming soon"
 };
 
+/* ============================================================
+   LIVE SHARING CONFIG
+   Submissions are posted to a public, no-account ntfy.sh topic and
+   copied into data/responses.json by a GitHub Action (see README).
+   Anyone with the topic name can read or post, so treat answers as
+   shared and not secret. No tokens or passwords live in this file.
+   ============================================================ */
+const BACKEND = {
+  base: "https://ntfy.sh",
+  topic: "fv-47921813a4fb5f8766027114",
+  refreshMs: 20000,
+  archiveUrl: "data/responses.json",
+  blocklistUrl: "data/blocklist.json",
+  chunkChars: 900
+};
+
 const PEOPLE = ["Chintu", "Srujana", "Bunu", "Bambi", "Everyone"];
 const STORE_KEY = "familyVisitResponses.v1";
 const DRAFT_MEALS = "familyVisitMealDraft.v1";
@@ -60,7 +76,7 @@ function showTab(name) {
     a.classList.toggle("active", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (name === "responses") renderResponses();
+  if (name === "responses") { renderResponses(); refreshResponses(false); }
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
@@ -157,7 +173,7 @@ function initMeals() {
   $("#meal-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const form = ev.target;
-    const days = collectDays().filter(d => d.date || d.who.length || d.diet || d.favorites || d.avoid);
+    const days = collectDays().filter(d => d.who.length || d.diet || d.favorites || d.avoid);
     const entry = { id: uid(), type: "meals", savedAt: Date.now(), submittedBy: form.elements.submittedBy.value.trim(), days, likes: likesFrom(form) };
     commit(entry, $("#meal-done"));
   });
@@ -219,17 +235,130 @@ function shareText(e) {
   return summaryText(e) + "\n\n" + MARK_START + "\n" + JSON.stringify(e) + "\n" + MARK_END;
 }
 
-function commit(entry, box) {
+/* ---------- sanitizing (anything from the shared topic is untrusted) ---------- */
+const S = (v, n) => (typeof v === "string" ? v.slice(0, n || 2000) : "");
+const SA = (v, n) => (Array.isArray(v) ? v.slice(0, n || 40).map(x => S(x, 200)).filter(Boolean) : []);
+function cleanLikes(l) {
+  l = l && typeof l === "object" ? l : {};
+  return { favFoods: S(l.favFoods), snacks: S(l.snacks), drinks: S(l.drinks), activities: S(l.activities), enjoy: S(l.enjoy) };
+}
+function cleanEntry(e) {
+  if (!e || typeof e !== "object" || (e.type !== "meals" && e.type !== "needs")) return null;
+  const id = S(e.id, 60);
+  if (!id) return null;
+  const out = { id, type: e.type, savedAt: Number(e.savedAt) || 0, submittedBy: S(e.submittedBy, 100), likes: cleanLikes(e.likes) };
+  if (e.type === "meals") {
+    out.days = (Array.isArray(e.days) ? e.days.slice(0, 60) : []).map(d => d && typeof d === "object" ? ({
+      date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : "", who: SA(d.who, 10), diet: S(d.diet), favorites: S(d.favorites), avoid: S(d.avoid)
+    }) : null).filter(Boolean);
+  } else {
+    out.items = SA(e.items, 30);
+    out.details = S(e.details);
+  }
+  return out;
+}
+
+/* ---------- live sharing ---------- */
+function topicUrl(suffix) { return BACKEND.base + "/" + BACKEND.topic + (suffix || ""); }
+async function fetchTimeout(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 10000);
+  try { return await fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })); } finally { clearTimeout(t); }
+}
+// An entry is split into small text pieces so each stays under the service's size limit.
+async function publishEntry(entry) {
+  const payload = JSON.stringify(entry);
+  const n = Math.ceil(payload.length / BACKEND.chunkChars) || 1;
+  for (let i = 0; i < n; i++) {
+    const piece = payload.slice(i * BACKEND.chunkChars, (i + 1) * BACKEND.chunkChars);
+    const res = await fetchTimeout(topicUrl(), { method: "POST", body: "FV1|" + entry.id + "|" + i + "|" + n + "|" + piece });
+    if (!res.ok) throw new Error("publish failed " + res.status);
+  }
+  return true;
+}
+function assemble(messages) {
+  const groups = {};
+  messages.forEach(text => {
+    const m = /^FV1\|([A-Za-z0-9_-]{1,60})\|(\d+)\|(\d+)\|([\s\S]*)$/.exec(text || "");
+    if (!m) return;
+    const g = groups[m[1]] = groups[m[1]] || { n: +m[3], parts: {} };
+    g.parts[+m[2]] = m[4];
+  });
+  const out = [];
+  Object.keys(groups).forEach(id => {
+    const g = groups[id];
+    if (!(g.n >= 1 && g.n <= 60)) return;
+    let s = "";
+    for (let i = 0; i < g.n; i++) { if (g.parts[i] === undefined) return; s += g.parts[i]; }
+    try { const e = cleanEntry(JSON.parse(s)); if (e && e.id === id) out.push(e); } catch (err) {}
+  });
+  return out;
+}
+async function fetchLive() {
+  const res = await fetchTimeout(topicUrl("/json?poll=1&since=all"), {}, 12000);
+  if (!res.ok) throw new Error("live " + res.status);
+  const lines = (await res.text()).split("\n");
+  const msgs = [];
+  lines.forEach(l => { if (!l.trim()) return; try { const o = JSON.parse(l); if (o.event === "message" && typeof o.message === "string") msgs.push(o.message); } catch (e) {} });
+  return assemble(msgs);
+}
+async function fetchJSON(url) {
+  try {
+    const res = await fetchTimeout(url + "?t=" + Date.now(), { cache: "no-store" }, 10000);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) { return null; }
+}
+async function fetchShared() {
+  let live = [], liveOk = true;
+  try { live = await fetchLive(); } catch (e) { liveOk = false; }
+  const arch = await fetchJSON(BACKEND.archiveUrl);
+  const block = await fetchJSON(BACKEND.blocklistUrl);
+  const archived = arch && Array.isArray(arch.entries) ? arch.entries.map(cleanEntry).filter(Boolean) : [];
+  const blocked = new Set(block && Array.isArray(block.ids) ? block.ids : []);
+  return { live, archived, blocked, liveOk, archiveOk: !!arch };
+}
+
+/* ---------- hidden entries (per device) ---------- */
+const HIDDEN_KEY = "familyVisitHidden.v1";
+function loadHidden() { try { const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"); return new Set(Array.isArray(v) ? v : []); } catch (e) { return new Set(); } }
+function saveHidden(set) { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(set))); } catch (e) {} }
+
+/* ---------- saving ---------- */
+async function commit(entry, box) {
+  entry.synced = false;
   const list = loadStore();
   list.push(entry);
   const ok = saveStore(list);
   showDone(box, entry, ok);
+  const st = $(".live-msg", box);
+  st.textContent = "Sending to Joseph…";
+  try {
+    await publishEntry(cleanForSend(entry));
+    markSynced(entry.id);
+    st.textContent = "✅ Sent to Joseph. He can see it now.";
+  } catch (e) {
+    st.textContent = "⚠️ Couldn't send it live right now. It's saved on this device, and we'll keep trying. You can also tap “Send to Joseph” below to text it.";
+  }
+}
+function cleanForSend(e) { const c = Object.assign({}, e); delete c.synced; delete c.imported; return c; }
+function markSynced(id) {
+  const list = loadStore();
+  list.forEach(e => { if (e.id === id) e.synced = true; });
+  saveStore(list);
+}
+async function retryUnsynced() {
+  const pending = loadStore().filter(e => e.synced === false && !e.imported);
+  for (const e of pending) {
+    try { await publishEntry(cleanForSend(e)); markSynced(e.id); } catch (err) { return; }
+  }
 }
 function showDone(box, entry, ok) {
-  const text = shareText(entry);
+  const text = shareText(cleanForSend(entry));
   box.hidden = false;
   box.innerHTML = '<h2>' + (ok ? "✅ Saved!" : "⚠️ Couldn't save on this device") + '</h2>' +
-    '<p>' + (ok ? "Your answers are saved on this device. " : "") + 'To get them to Joseph, send a text or copy the summary and paste it into a message to him.</p>' +
+    '<p class="live-msg" role="status"></p>' +
+    '<p>Prefer to text it? Tap <strong>Send to Joseph</strong>, or copy the summary and paste it into a message.</p>' +
     '<div class="summary">' + esc(summaryText(entry)) + '</div>' +
     '<div class="btn-row">' +
     '<a class="btn primary" href="sms:?&body=' + encodeURIComponent(text) + '">💬 Send to Joseph</a>' +
@@ -250,25 +379,60 @@ async function copyText(text, msgEl) {
   if (msgEl) msgEl.textContent = ok ? "Copied! Paste it into a message to Joseph." : "Couldn't copy automatically. Please select the summary above and copy it.";
 }
 
-/* ---------- responses ---------- */
+/* ---------- responses view ---------- */
+let shared = { live: [], archived: [], blocked: new Set(), liveOk: true, archiveOk: true, at: 0 };
+let refreshing = false;
+function mergedList() {
+  const hidden = loadHidden();
+  const map = new Map();
+  const local = loadStore();
+  local.forEach(e => { const c = cleanEntry(e); if (c) map.set(c.id, Object.assign(c, { imported: !!e.imported, localOnly: true, pending: e.synced === false && !e.imported })); });
+  shared.archived.concat(shared.live).forEach(e => {
+    if (shared.blocked.has(e.id)) return;
+    const prev = map.get(e.id);
+    map.set(e.id, Object.assign({}, e, { imported: prev ? prev.imported : false, localOnly: false, pending: false }));
+  });
+  shared.blocked.forEach(id => map.delete(id));
+  hidden.forEach(id => map.delete(id));
+  return Array.from(map.values()).sort((a, b) => b.savedAt - a.savedAt);
+}
 function renderResponses() {
-  const list = loadStore().slice().sort((a, b) => b.savedAt - a.savedAt);
+  const list = mergedList();
   const box = $("#resp-list");
   $("#resp-tools").hidden = list.length === 0;
-  if (!list.length) { box.innerHTML = '<div class="card soft"><p>No responses saved on this device yet.</p></div>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="card soft"><p>No responses yet.</p></div>'; return; }
   box.innerHTML = list.map(e =>
-    '<div class="card resp ' + (e.type === "needs" ? "needs" : "") + '">' +
+    '<div class="card resp ' + (e.type === "needs" ? "needs" : "") + '" data-id="' + esc(e.id) + '">' +
     '<span class="pill">' + (e.type === "needs" ? "🧳 Needs" : "🍽️ Meals") + '</span> ' +
     (e.imported ? '<span class="pill">imported</span> ' : "") +
-    '<span class="meta">Saved ' + esc(fmtWhen(e.savedAt)) + (e.submittedBy ? " · " + esc(e.submittedBy) : "") + '</span>' +
+    (e.pending ? '<span class="pill">⚠️ not sent live yet</span> ' : "") +
+    '<span class="meta">' + (e.savedAt ? "Saved " + esc(fmtWhen(e.savedAt)) : "") + (e.submittedBy ? " · " + esc(e.submittedBy) : "") + '</span>' +
     '<div class="summary">' + esc(summaryText(e)) + '</div>' +
-    '<div class="btn-row"><button type="button" class="btn ghost small" data-del="' + esc(e.id) + '">Delete</button></div></div>'
+    '<div class="btn-row"><button type="button" class="btn ghost small" data-del="' + esc(e.id) + '">Hide on this device</button></div></div>'
   ).join("");
-  $$("[data-del]", box).forEach(b => b.addEventListener("click", () => {
-    if (!confirm("Delete this response from this device?")) return;
-    saveStore(loadStore().filter(e => e.id !== b.dataset.del));
+}
+function setStatus(msg) { const el = $("#live-status"); if (el) el.textContent = msg; }
+async function refreshResponses(manual) {
+  if (refreshing) return;
+  refreshing = true;
+  if (manual) setStatus("Refreshing…");
+  try {
+    await retryUnsynced();
+    const s = await fetchShared();
+    shared = Object.assign(s, { at: Date.now() });
     renderResponses();
-  }));
+    const n = mergedList().length;
+    const when = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    if (s.liveOk) setStatus("🟢 Live · " + n + " response" + (n === 1 ? "" : "s") + " · updated " + when + " · refreshes every " + Math.round(BACKEND.refreshMs / 1000) + "s");
+    else setStatus("🟠 Couldn't reach the live service. Showing saved answers (" + n + ") · " + when);
+  } finally { refreshing = false; }
+}
+let timer = null;
+function currentTab() { return (location.hash.slice(1) || "welcome"); }
+function startAutoRefresh() {
+  if (timer) return;
+  timer = setInterval(() => { if (!document.hidden && currentTab() === "responses") refreshResponses(false); }, BACKEND.refreshMs);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && currentTab() === "responses") refreshResponses(false); });
 }
 function parseImport(text) {
   const out = [];
@@ -282,7 +446,7 @@ function parseImport(text) {
       try { const v = JSON.parse(t); (Array.isArray(v) ? v : [v]).forEach(x => out.push(x)); } catch (e) {}
     }
   }
-  return out.filter(e => e && (e.type === "meals" || e.type === "needs"));
+  return out.map(cleanEntry).filter(Boolean);
 }
 function initResponses() {
   $("#import-btn").addEventListener("click", () => {
@@ -290,25 +454,36 @@ function initResponses() {
     const found = parseImport($("#import-text").value || "");
     if (!found.length) { msg.textContent = "No summary found. Paste the whole copied summary, including the \"FAMILY VISIT DATA\" lines."; return; }
     const list = loadStore();
+    const hidden = loadHidden();
     let added = 0;
     found.forEach(e => {
-      if (e.id && list.some(x => x.id === e.id)) return;
-      list.push({ ...e, id: e.id || uid(), savedAt: e.savedAt || Date.now(), imported: true });
+      hidden.delete(e.id);
+      if (list.some(x => x.id === e.id) || mergedList().some(x => x.id === e.id)) return;
+      list.push(Object.assign({}, e, { savedAt: e.savedAt || Date.now(), imported: true, synced: true }));
       added++;
     });
-    saveStore(list);
+    saveStore(list); saveHidden(hidden);
     msg.textContent = added ? "Imported " + added + " response" + (added > 1 ? "s" : "") + "." : "That summary is already here.";
     if (added) $("#import-text").value = "";
     renderResponses();
   });
+  $("#resp-list").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-del]");
+    if (!b) return;
+    if (!confirm("Hide this response on this device? (It stays in the shared list for others.)")) return;
+    const hidden = loadHidden(); hidden.add(b.dataset.del); saveHidden(hidden);
+    renderResponses();
+  });
+  $("#refresh-now").addEventListener("click", () => refreshResponses(true));
   $("#copy-all").addEventListener("click", async () => {
-    const text = loadStore().map(shareText).join("\n\n");
+    const text = mergedList().map(e => shareText(cleanForSend(e))).join("\n\n");
     await copyText(text, null);
     alert("All responses copied.");
   });
   $("#clear-all").addEventListener("click", () => {
-    if (!confirm("Clear all responses saved on this device?")) return;
-    saveStore([]); renderResponses();
+    if (!confirm("Hide all current responses on this device?")) return;
+    const hidden = loadHidden(); mergedList().forEach(e => hidden.add(e.id)); saveHidden(hidden);
+    renderResponses();
   });
 }
 
@@ -317,4 +492,5 @@ renderDates();
 initMeals();
 initNeeds();
 initResponses();
+startAutoRefresh();
 showTab(location.hash.slice(1) || "welcome");

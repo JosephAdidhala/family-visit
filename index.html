@@ -53,7 +53,8 @@
 
   <div class="card soft">
     <h2>How this works</h2>
-    <p>Fill in a form and tap <strong>Save</strong>. Your answers are saved on your own phone or computer. Then tap <strong>Send to Joseph</strong> to text them, or <strong>Copy summary</strong> and paste it into a message to Joseph. You can come back and change your answers anytime.</p>
+    <p>Fill in a form and tap <strong>Save</strong>. Your answers are sent to Joseph automatically and also saved on your phone. If sending ever fails, tap <strong>Send to Joseph</strong> to text them instead.</p>
+    <p class="hint">Heads up: this is a simple shared page, so please skip private details like ID or card numbers.</p>
   </div>
 </section>
 
@@ -139,10 +140,14 @@
 <!-- ============ RESPONSES ============ -->
 <section id="responses" class="page" hidden aria-labelledby="resp-title">
   <h1 id="resp-title">📋 Submitted responses</h1>
-  <p class="lead">Joseph, this shows what's been saved on <em>this</em> device. If someone texted or sent you a summary, paste it below to add it here.</p>
+  <p class="lead">Everything the family has submitted shows up here and refreshes by itself.</p>
+  <div class="card soft status-card">
+    <p id="live-status" role="status" class="hint">Loading…</p>
+    <button type="button" class="btn secondary small" id="refresh-now">↻ Refresh now</button>
+  </div>
 
   <div class="card">
-    <label for="import-text">Paste a copied summary</label>
+    <label for="import-text">Got a summary by text? Paste it here</label>
     <textarea id="import-text" rows="5" placeholder="Paste the summary here…"></textarea>
     <div class="btn-row">
       <button type="button" class="btn primary" id="import-btn">Import summary</button>
@@ -155,7 +160,7 @@
   <div class="card soft" id="resp-tools" hidden>
     <div class="btn-row">
       <button type="button" class="btn secondary" id="copy-all">Copy all responses</button>
-      <button type="button" class="btn ghost" id="clear-all">Clear all on this device</button>
+      <button type="button" class="btn ghost" id="clear-all">Hide all on this device</button>
     </div>
   </div>
 </section>
