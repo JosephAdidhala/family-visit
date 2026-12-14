@@ -65,6 +65,23 @@
      "avoid": ""
     }
    ]
+  },
+  {
+   "id": "mxmn8yg2rzaw3p",
+   "type": "needs",
+   "savedAt": 1797214732130,
+   "submittedBy": "Test User",
+   "likes": {
+    "favFoods": "",
+    "snacks": "",
+    "drinks": "",
+    "activities": "",
+    "enjoy": ""
+   },
+   "items": [
+    "Toiletries"
+   ],
+   "details": "Sample to show the new notification"
   }
  ]
 }
