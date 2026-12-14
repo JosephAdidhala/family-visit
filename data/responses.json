@@ -97,6 +97,56 @@
    },
    "items": [],
    "details": ""
+  },
+  {
+   "id": "mxmnv8dw2yrg0l",
+   "type": "meals",
+   "savedAt": 1797215771444,
+   "submittedBy": "david sujan nama (bannu)",
+   "likes": {
+    "favFoods": "burgers, pizza and lots of good meaty rich foods",
+    "snacks": "anyth mostly chocolate chip cookies",
+    "drinks": "coffee, starbucks and mountain dew diet and fanta",
+    "activities": "any  movies",
+    "enjoy": "spending time with the man whom i have not met for four years now is what i’m most looking forward to."
+   },
+   "days": [
+    {
+     "date": "2026-12-20",
+     "who": [
+      "Bannu"
+     ],
+     "diet": "none",
+     "favorites": "anything",
+     "avoid": "nothing"
+    },
+    {
+     "date": "2026-12-21",
+     "who": [
+      "Bannu"
+     ],
+     "diet": "none",
+     "favorites": "anything",
+     "avoid": "nothing (same answers for all  the days :) )"
+    }
+   ]
+  },
+  {
+   "id": "mxmnx2d9ej3n4f",
+   "type": "needs",
+   "savedAt": 1797215856957,
+   "submittedBy": "David Sujan",
+   "likes": {
+    "favFoods": "anything lol. mostly meat rich items. maybe like a good burger spot maybe?",
+    "snacks": "probably pop corn.",
+    "drinks": "diet dew",
+    "activities": "playing badminton, visiting historical places",
+    "enjoy": ""
+   },
+   "items": [
+    "Airport pickup"
+   ],
+   "details": "good food :-) for me"
   }
  ]
 }
