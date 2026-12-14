@@ -13,7 +13,7 @@ const VISIT = {
   fallbackText: "Dates coming soon"
 };
 
-const PEOPLE = ["Chintu", "Srijana", "Bunu", "Bambi", "Everyone"];
+const PEOPLE = ["Chintu", "Srujana", "Bunu", "Bambi", "Everyone"];
 const STORE_KEY = "familyVisitResponses.v1";
 const DRAFT_MEALS = "familyVisitMealDraft.v1";
 const DRAFT_NEEDS = "familyVisitNeedsDraft.v1";
