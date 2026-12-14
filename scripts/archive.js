@@ -2,7 +2,7 @@
 // No secrets needed: it only reads a public topic and writes into this repo.
 const fs = require("fs");
 const src = fs.readFileSync("app.js", "utf8");
-const topic = /topic:\s*"([^"]+)"/.exec(src)[1];
+const topics = [/\btopic:\s*"([^"]+)"/.exec(src)[1], /dataTopic:\s*"([^"]+)"/.exec(src)[1]];
 const base = /base:\s*"([^"]+)"/.exec(src)[1];
 const S = (v, n) => (typeof v === "string" ? v.slice(0, n || 2000) : "");
 const SA = (v, n) => (Array.isArray(v) ? v.slice(0, n || 40).map(x => S(x, 200)).filter(Boolean) : []);
@@ -19,10 +19,10 @@ function cleanEntry(e) {
   return out;
 }
 (async () => {
-  const res = await fetch(base + "/" + topic + "/json?poll=1&since=all");
-  if (!res.ok) throw new Error("ntfy " + res.status);
+  let text = "";
+  for (const t of topics) { const res = await fetch(base + "/" + t + "/json?poll=1&since=all"); if (!res.ok) throw new Error("ntfy " + res.status); text += "\n" + await res.text(); }
   const msgs = [];
-  (await res.text()).split("\n").forEach(l => { try { const o = JSON.parse(l); if (o.event === "message" && typeof o.message === "string") msgs.push(o.message); } catch (e) {} });
+  text.split("\n").forEach(l => { try { const o = JSON.parse(l); if (o.event === "message" && typeof o.message === "string") msgs.push(o.message); } catch (e) {} });
   const groups = {};
   msgs.forEach(t => {
     const m = /^FV1\|([A-Za-z0-9_-]{1,60})\|(\d+)\|(\d+)\|([\s\S]*)$/.exec(t); if (!m) return;

@@ -22,7 +22,8 @@ const VISIT = {
    ============================================================ */
 const BACKEND = {
   base: "https://ntfy.sh",
-  topic: "fv-47921813a4fb5f8766027114",
+  topic: "fv-47921813a4fb5f8766027114",   // notifications only (Joseph subscribes)
+  dataTopic: "fvd-8684ce320c452f412eb9b8cb",   // answer data
   refreshMs: 20000,
   archiveUrl: "data/responses.json",
   blocklistUrl: "data/blocklist.json",
@@ -263,7 +264,7 @@ function cleanEntry(e) {
 }
 
 /* ---------- live sharing ---------- */
-function topicUrl(suffix) { return BACKEND.base + "/" + BACKEND.topic + (suffix || ""); }
+function topicUrl(suffix, t) { return BACKEND.base + "/" + (t || BACKEND.dataTopic) + (suffix || ""); }
 async function fetchTimeout(url, opts, ms) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms || 10000);
@@ -278,7 +279,17 @@ async function publishEntry(entry) {
     const res = await fetchTimeout(topicUrl(), { method: "POST", body: "FV1|" + entry.id + "|" + i + "|" + n + "|" + piece });
     if (!res.ok) throw new Error("publish failed " + res.status);
   }
+  notifyJoseph(entry);
   return true;
+}
+function notifyJoseph(entry) {
+  try {
+    const who = entry.submittedBy || "Someone";
+    const title = (entry.type === "needs" ? "🧳 New needs from " : "🍽️ New meal preferences from ") + who;
+    const body = summaryText(entry).slice(0, 1500) || "Tap to see it.";
+    const q = "?title=" + encodeURIComponent(title) + "&click=" + encodeURIComponent(location.origin + location.pathname + "#responses");
+    fetchTimeout(topicUrl(q, BACKEND.topic), { method: "POST", body }).catch(() => {});
+  } catch (e) {}
 }
 function assemble(messages) {
   const groups = {};
@@ -301,7 +312,9 @@ function assemble(messages) {
 async function fetchLive() {
   const res = await fetchTimeout(topicUrl("/json?poll=1&since=all"), {}, 12000);
   if (!res.ok) throw new Error("live " + res.status);
-  const lines = (await res.text()).split("\n");
+  let text = await res.text();
+  try { const old = await fetchTimeout(topicUrl("/json?poll=1&since=all", BACKEND.topic), {}, 12000); if (old.ok) text += "\n" + await old.text(); } catch (e) {}
+  const lines = text.split("\n");
   const msgs = [];
   lines.forEach(l => { if (!l.trim()) return; try { const o = JSON.parse(l); if (o.event === "message" && typeof o.message === "string") msgs.push(o.message); } catch (e) {} });
   return assemble(msgs);
