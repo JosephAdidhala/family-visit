@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c4623d">
+<title>Welcome, Chintu's family! · Charlotte visit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">🏡 <span>Charlotte Visit</span></div>
+  <nav class="tabs" aria-label="Site sections">
+    <a href="#welcome" data-tab="welcome">Welcome</a>
+    <a href="#meals" data-tab="meals">Meals</a>
+    <a href="#needs" data-tab="needs">Needs</a>
+    <a href="#responses" data-tab="responses">Responses</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ WELCOME ============ -->
+<section id="welcome" class="page" aria-labelledby="welcome-title">
+  <div class="hero">
+    <div class="hero-emoji" aria-hidden="true">🎄✨</div>
+    <h1 id="welcome-title">Welcome, Chintu, Srijana, Bunu &amp; Bambi!</h1>
+    <p class="lead">We're so happy you're coming to Charlotte for Christmas. We can't wait to have you all here. ❤️</p>
+    <div class="dates" id="visit-dates" aria-live="polite"></div>
+    <p class="journey" aria-label="From Idaho to Charlotte">🏔️ Idaho <span aria-hidden="true">✈️</span> 🏙️ Charlotte</p>
+  </div>
+
+  <div class="card">
+    <h2>Who's coming</h2>
+    <ul class="people">
+      <li><span aria-hidden="true">👨</span> <strong>Chintu</strong></li>
+      <li><span aria-hidden="true">👩</span> <strong>Srijana</strong></li>
+      <li><span aria-hidden="true">🧑‍🎓</span> <strong>Bunu</strong></li>
+      <li><span aria-hidden="true">🧒</span> <strong>Bambi</strong></li>
+    </ul>
+    <p class="nod">🇸🇬 From your Singapore years to Idaho, and now a Charlotte Christmas. Welcome, family!</p>
+  </div>
+
+  <div class="card">
+    <h2>Help us get ready</h2>
+    <p>Tell us what you'd like to eat and anything you need, and we'll have it ready for you.</p>
+    <div class="btn-row">
+      <a class="btn primary" href="#meals">🍽️ Meal preferences</a>
+      <a class="btn secondary" href="#needs">🧳 Things you'll need</a>
+    </div>
+  </div>
+
+  <div class="card soft">
+    <h2>How this works</h2>
+    <p>Fill in a form and tap <strong>Save</strong>. Your answers are saved on your own phone or computer. Then tap <strong>Send to Joseph</strong> to text them, or <strong>Copy summary</strong> and paste it into a message to Joseph. You can come back and change your answers anytime.</p>
+  </div>
+</section>
+
+<!-- ============ MEALS ============ -->
+<section id="meals" class="page" hidden aria-labelledby="meals-title">
+  <h1 id="meals-title">🍽️ Daily meal preferences</h1>
+  <p class="lead">Tell us about each day: what you love, and anything to avoid. Everything is optional.</p>
+
+  <form id="meal-form" novalidate>
+    <div id="days"></div>
+    <button type="button" class="btn secondary full" id="add-day">＋ Add a day</button>
+
+    <fieldset class="card likes">
+      <legend>💛 Likes &amp; preferences <span class="opt">(optional)</span></legend>
+      <p class="hint">Favorites for the whole stay, so Joseph can shop and plan.</p>
+      <label for="m-fav">Favorite foods</label>
+      <textarea id="m-fav" name="favFoods" rows="2" placeholder="e.g. biryani, laksa, pizza…"></textarea>
+      <label for="m-snacks">Favorite snacks</label>
+      <textarea id="m-snacks" name="snacks" rows="2" placeholder="e.g. chips, fruit, cookies…"></textarea>
+      <label for="m-drinks">Favorite drinks</label>
+      <textarea id="m-drinks" name="drinks" rows="2" placeholder="e.g. chai, coffee, juice…"></textarea>
+      <label for="m-acts">Activities you'd enjoy</label>
+      <textarea id="m-acts" name="activities" rows="2" placeholder="e.g. Christmas lights, movies, hiking…"></textarea>
+      <label for="m-enjoy">Anything you especially enjoy</label>
+      <textarea id="m-enjoy" name="enjoy" rows="2"></textarea>
+    </fieldset>
+
+    <div class="card">
+      <label for="m-name">Your name <span class="opt">(optional)</span></label>
+      <input type="text" id="m-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?">
+      <button type="submit" class="btn primary full big">Save meal preferences</button>
+    </div>
+  </form>
+  <div id="meal-done" class="card done" hidden></div>
+</section>
+
+<!-- ============ NEEDS ============ -->
+<section id="needs" class="page" hidden aria-labelledby="needs-title">
+  <h1 id="needs-title">🧳 Things you'll need</h1>
+  <p class="lead">Supplies, gear, or anything else Joseph should prepare before you arrive.</p>
+
+  <form id="needs-form" novalidate>
+    <fieldset class="card">
+      <legend>Check anything you'll need</legend>
+      <div class="checks">
+        <label class="check"><input type="checkbox" name="items" value="Winter clothes / coats"> 🧥 Winter clothes / coats</label>
+        <label class="check"><input type="checkbox" name="items" value="Toiletries"> 🪥 Toiletries</label>
+        <label class="check"><input type="checkbox" name="items" value="Kids' items"> 🧸 Kids' items</label>
+        <label class="check"><input type="checkbox" name="items" value="Airport pickup"> ✈️ Airport pickup</label>
+        <label class="check"><input type="checkbox" name="items" value="Bedding / pillows / towels"> 🛏️ Bedding / pillows / towels</label>
+        <label class="check"><input type="checkbox" name="items" value="Car seats / transport"> 🚗 Car seats / transport</label>
+        <label class="check"><input type="checkbox" name="items" value="Phone chargers / adapters"> 🔌 Phone chargers / adapters</label>
+        <label class="check"><input type="checkbox" name="items" value="Medicines / first aid"> 💊 Medicines / first aid</label>
+      </div>
+      <label for="n-details">Details or anything else</label>
+      <textarea id="n-details" name="details" rows="4" placeholder="Sizes, brands, arrival flight details, etc."></textarea>
+    </fieldset>
+
+    <fieldset class="card likes">
+      <legend>💛 Likes &amp; preferences <span class="opt">(optional)</span></legend>
+      <p class="hint">So Joseph can shop and plan things you'll enjoy.</p>
+      <label for="n-fav">Favorite foods</label>
+      <textarea id="n-fav" name="favFoods" rows="2"></textarea>
+      <label for="n-snacks">Favorite snacks</label>
+      <textarea id="n-snacks" name="snacks" rows="2"></textarea>
+      <label for="n-drinks">Favorite drinks</label>
+      <textarea id="n-drinks" name="drinks" rows="2"></textarea>
+      <label for="n-acts">Activities you'd enjoy</label>
+      <textarea id="n-acts" name="activities" rows="2"></textarea>
+      <label for="n-enjoy">Anything you especially enjoy</label>
+      <textarea id="n-enjoy" name="enjoy" rows="2"></textarea>
+    </fieldset>
+
+    <div class="card">
+      <label for="n-name">Your name <span class="opt">(optional)</span></label>
+      <input type="text" id="n-name" name="submittedBy" autocomplete="name" placeholder="Who filled this in?">
+      <button type="submit" class="btn primary full big">Save needs</button>
+    </div>
+  </form>
+  <div id="needs-done" class="card done" hidden></div>
+</section>
+
+<!-- ============ RESPONSES ============ -->
+<section id="responses" class="page" hidden aria-labelledby="resp-title">
+  <h1 id="resp-title">📋 Submitted responses</h1>
+  <p class="lead">Joseph, this shows what's been saved on <em>this</em> device. If someone texted or sent you a summary, paste it below to add it here.</p>
+
+  <div class="card">
+    <label for="import-text">Paste a copied summary</label>
+    <textarea id="import-text" rows="5" placeholder="Paste the summary here…"></textarea>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="import-btn">Import summary</button>
+    </div>
+    <p id="import-msg" class="hint" role="status"></p>
+  </div>
+
+  <div id="resp-list"></div>
+
+  <div class="card soft" id="resp-tools" hidden>
+    <div class="btn-row">
+      <button type="button" class="btn secondary" id="copy-all">Copy all responses</button>
+      <button type="button" class="btn ghost" id="clear-all">Clear all on this device</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">Made with ❤️ for Chintu's family · Charlotte, NC 🏙️</footer>
+
+<template id="day-tpl">
+  <fieldset class="card day">
+    <legend class="day-legend"><span class="day-title"></span></legend>
+    <div class="day-date-row">
+      <label>Date <input type="date" class="day-date"></label>
+      <button type="button" class="btn ghost small remove-day" aria-label="Remove this day">Remove</button>
+    </div>
+    <span class="lbl">Who is this for?</span>
+    <div class="checks inline who"></div>
+    <label>Dietary restrictions <textarea class="d-diet" rows="2" placeholder="e.g. vegetarian, no nuts, gluten-free…"></textarea></label>
+    <label>Favorite foods for this day <textarea class="d-fav" rows="2" placeholder="e.g. dosa for breakfast, biryani…"></textarea></label>
+    <label>Anything to avoid <textarea class="d-avoid" rows="2" placeholder="e.g. spicy food, mushrooms…"></textarea></label>
+  </fieldset>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>
