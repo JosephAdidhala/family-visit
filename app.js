@@ -324,6 +324,16 @@ const HIDDEN_KEY = "familyVisitHidden.v1";
 function loadHidden() { try { const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"); return new Set(Array.isArray(v) ? v : []); } catch (e) { return new Set(); } }
 function saveHidden(set) { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(set))); } catch (e) {} }
 
+/* ---------- cache of shared entries this device has seen ---------- */
+const SEEN_KEY = "familyVisitSeen.v1";
+function loadSeen() { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); return Array.isArray(v) ? v.map(cleanEntry).filter(Boolean) : []; } catch (e) { return []; } }
+function rememberSeen(entries) {
+  const map = new Map(loadSeen().map(e => [e.id, e]));
+  entries.forEach(e => map.set(e.id, e));
+  const list = Array.from(map.values()).sort((a, b) => b.savedAt - a.savedAt).slice(0, 300);
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
 /* ---------- saving ---------- */
 async function commit(entry, box) {
   entry.synced = false;
@@ -387,7 +397,7 @@ function mergedList() {
   const map = new Map();
   const local = loadStore();
   local.forEach(e => { const c = cleanEntry(e); if (c) map.set(c.id, Object.assign(c, { imported: !!e.imported, localOnly: true, pending: e.synced === false && !e.imported })); });
-  shared.archived.concat(shared.live).forEach(e => {
+  loadSeen().concat(shared.archived, shared.live).forEach(e => {
     if (shared.blocked.has(e.id)) return;
     const prev = map.get(e.id);
     map.set(e.id, Object.assign({}, e, { imported: prev ? prev.imported : false, localOnly: false, pending: false }));
@@ -420,6 +430,7 @@ async function refreshResponses(manual) {
     await retryUnsynced();
     const s = await fetchShared();
     shared = Object.assign(s, { at: Date.now() });
+    rememberSeen(s.live.concat(s.archived).filter(e => !s.blocked.has(e.id)));
     renderResponses();
     const n = mergedList().length;
     const when = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
